@@ -1,0 +1,11 @@
+{
+  "id": "night-shift",
+  "name": "Night Shift",
+  "description": "Spends the subscription quota you would lose at reset on a backlog of chores while you sleep.",
+  "media": [
+    "assets/night-shift.png"
+  ],
+  "requirements": {
+    "paseo": ">=0.19.1"
+  }
+}
