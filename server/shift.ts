@@ -1,7 +1,6 @@
-import type { PaseoProviderUsageResult } from "@getpaseo/client";
 import type { Chore } from "../shared/shift";
+import type { Account } from "./paseo";
 
-type Account = PaseoProviderUsageResult["providers"][number];
 type Limit = Account["windows"][number];
 
 export interface Budget {

@@ -1,7 +1,7 @@
-import type { PaseoAgent, PaseoApi } from "@getpaseo/client";
 import type { RpcOutput } from "@getpaseo/plugin";
 import type { PluginNotifications, PluginSettings } from "@getpaseo/plugin/server";
 import type { Chore, Shift, shift, statusRpc } from "../shared/shift";
+import type { Agent, Paseo } from "./paseo";
 import { budget, providerOf, queue, shiftStart } from "./shift";
 
 type Status = RpcOutput<typeof statusRpc>;
@@ -20,13 +20,13 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 // A job stuck on a permission prompt would hold the queue all night, so it does not count.
-const busy = (job: PaseoAgent) =>
+const busy = (job: Agent) =>
   !job.archivedAt &&
   (job.status === "running" || job.status === "initializing") &&
   job.pendingPermissions.length === 0;
 
 /** Every agent Night Shift has started, newest first. The agent list is the only record kept. */
-async function jobs(paseo: PaseoApi) {
+async function jobs(paseo: Paseo) {
   const { entries } = await paseo.agents.list({
     filter: { labels: { [JOB]: "job" }, includeArchived: true },
     sort: [{ key: "created_at", direction: "desc" }],
@@ -35,7 +35,7 @@ async function jobs(paseo: PaseoApi) {
   return entries.map((entry) => entry.agent);
 }
 
-async function launch(paseo: PaseoApi, chore: Chore) {
+async function launch(paseo: Paseo, chore: Chore) {
   const workspace = await paseo.workspaces.create({
     source: { kind: "worktree", cwd: chore.cwd, action: "branch-off" },
     title: `Night Shift: ${chore.title}`,
@@ -59,7 +59,7 @@ async function launch(paseo: PaseoApi, chore: Chore) {
 
 /** Where the shift stands, and the chore to start now if there is one. */
 async function survey(
-  paseo: PaseoApi,
+  paseo: Paseo,
   shift: Shift,
   failures: ReadonlyMap<string, string>,
   now: Date,
@@ -117,7 +117,7 @@ export function startNight(
 ) {
   // Chores that could not start this shift. They are skipped until the next one.
   const failures = new Map<string, string>();
-  let paseo: PaseoApi | undefined;
+  let paseo: Paseo | undefined;
   let began: Date | null = null;
   let asked = false;
   let ticking = false;
@@ -187,17 +187,17 @@ export function startNight(
      * A plugin's timer gets no Paseo API of its own; handlers and hooks do, and it is the same
      * connection for the life of the process. They hand it over here.
      */
-    wake(api: PaseoApi) {
+    wake(api: Paseo) {
       paseo = api;
     },
-    async status(api: PaseoApi): Promise<Status> {
+    async status(api: Paseo): Promise<Status> {
       paseo = api;
       const saved = await settings.read();
       if (saved.status !== "ready") throw new Error(saved.error);
       const { next: _next, ...status } = await survey(api, saved.values, failures, new Date());
       return status;
     },
-    async run(api: PaseoApi, choreId: string) {
+    async run(api: Paseo, choreId: string) {
       paseo = api;
       const saved = await settings.read();
       if (saved.status !== "ready") throw new Error(saved.error);
