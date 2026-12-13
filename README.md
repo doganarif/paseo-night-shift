@@ -1,3 +1,5 @@
+![Night Shift — Schedule a queue of tasks for overnight runs](https://raw.githubusercontent.com/doganarif/paseo-night-shift/main/.github/cover.png)
+
 # Night Shift for Paseo
 
 Night Shift spends subscription quota you would lose at reset. You keep a list of chores, each a prompt for one project and one model. During the hours you set, it starts them one at a time in fresh worktrees and leaves the results for you to review.
